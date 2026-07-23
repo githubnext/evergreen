@@ -17,7 +17,8 @@ The installer will:
 
 1. Read the target repo's guidance, workflows, skills, settings, and last 50 closed PRs.
 2. Infer the repo's mergeability policy and ask you to confirm it.
-3. Copy `workflows/evergreen.md` and `workflows/shared/` into `.github/workflows/`.
+3. Copy `workflows/evergreen.md` and `workflows/shared/evergreen/` into
+   `.github/workflows/`; Evergreen's two pinned skills install at runtime.
 4. Configure repo policy in `.github/workflows/shared/evergreen/repo-policy.md`.
 5. Run `gh aw compile` and include the compiled `.lock.yml`.
 6. Create labels, secrets, or settings changes when you approve and permissions allow.

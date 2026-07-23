@@ -12,10 +12,11 @@ documents in sync.
 4. Compile and validate with the pinned release toolchain:
 
    ```bash
-   gh extension install github/gh-aw --pin v0.79.4
+   gh extension install github/gh-aw --pin v0.83.1
    gh aw compile --dir workflows --validate --strict --approve --no-check-update
    gh aw validate --dir workflows --strict --no-check-update
    ruby tests/readiness_state_machine_test.rb
+   ruby tests/runtime_skills_test.rb
    git diff --check
    ```
 

@@ -96,9 +96,9 @@ Installers must fill this file with confirmed repo-specific decisions.
 
 ## Skills
 
-- Vendored generic skills:
+- Runtime Evergreen skill pins:
 - Existing repo skills to reuse:
-- Conditional skills enabled:
+- Additional repo skills:
 - Skills not to use:
 
 ## Quotas

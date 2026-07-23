@@ -15,12 +15,12 @@ Core v1 blockers:
 
 1. Human control comes first. A developer marks "this PR is Evergreen's to make mergeable" with the persistent `evergreen` label.
 2. Deterministic readiness comes before agentic work. A non-agentic controller decides whether the PR is ready, waiting, stale, missing CI, failing, blocked, or out of scope.
-3. Skills are the unit of mergeability behavior. The orchestrator decides mandatory and conditional skills per PR.
+3. Skills are the unit of mergeability behavior. The orchestrator always diagnoses first, then loads only the repair guidance required by the current gate.
 4. Deterministic state transitions beat implicit behavior. Quota resets, label transitions, CI trigger decisions, and readiness changes should be explicit and reproducible.
 5. The orchestrator owns repair ordering. Skills produce evidence; the orchestrator decides how to repair or escalate, but only the readiness controller may add or remove `evergreen-ready`.
 6. Memory is part of the product. The workflow learns repo gates, recurring failures, merge-blocking human feedback patterns, and accepted fixes.
 7. Start narrow, then scale. Begin as a drop-in workflow, then customize one PR at a time, then roll out to all PRs.
-8. Skip Copilot Coding Agent as the default execution path. Use gh-aw safe outputs, imported skills, and constrained PR branch pushes instead.
+8. Skip Copilot Coding Agent as the default execution path. Use gh-aw safe outputs, runtime-installed skills, and constrained PR branch pushes instead.
 
 ## Rollout Stages
 
@@ -98,9 +98,9 @@ The orchestrator should think like a senior engineer reading a PR:
 ```mermaid
 flowchart TD
     start["Controller found a failing repairable gate"] --> collect["Collect PR diff, comments, CI, labels, files, history"]
-    collect --> mandatory["Run mandatory skills"]
-    mandatory --> risk{"Risk profile changed?"}
-    risk -->|Yes| conditional["Select conditional skills"]
+    collect --> diagnose["Run evergreen-diagnose"]
+    diagnose --> risk{"Risk profile changed?"}
+    risk -->|Yes| conditional["Select repair references"]
     risk -->|No| repair{"Any failing gate?"}
     conditional --> repair
     repair -->|Yes| fix["Plan smallest safe fix"]
@@ -114,11 +114,20 @@ flowchart TD
     stop -->|Continue| collect
 ```
 
-## Mandatory Skills
+## Runtime Skill Packages
 
-These run on every PR pass.
+Evergreen installs two SHA-pinned packages at runtime instead of copying a
+directory of individual skill files into every consuming repository.
 
-Mandatory skills should produce an outcome every pass. If a skill does not apply, that is a successful `not_applicable` result, not a skipped skill.
+- `evergreen-diagnose` runs before edits and owns the evidence-gathering
+  references below.
+- `evergreen-repair` runs only for an evidence-backed failing gate and owns
+  deterministic repair plus the specialist references below.
+
+Safe-output verification, attempt memory, and final gate reporting are
+always-on workflow policy.
+
+### Diagnosis References
 
 | Skill | Purpose | Output |
 | --- | --- | --- |
@@ -129,17 +138,14 @@ Mandatory skills should produce an outcome every pass. If a skill does not apply
 | `ci-gate-evaluator` | Identify failing, pending, skipped, stale, or missing checks. | Gate status with next action. |
 | `ci-log-parser` | Extract normalized failure signatures from check logs. | Failure signature and likely repair class. |
 | `merge-blocker-comment-reader` | Read human comments only to identify comments that map to actual merge blockers or configured gates. Ignore non-blocking suggestions. | Human-raised blocker map. |
-| `deterministic-repair` | Run known scripts and commands before agentic edits. | Patch plan or no-op. |
-| `safe-output-verifier` | Verify comments, labels, reviews, branch pushes, and PR updates actually landed before reporting success. | Verified side-effect state. |
-| `attempt-memory-writer` | Record semantic attempts, failure signatures, safe-output outcomes, and next action. | Structured memory update. |
-| `merge-gate-reporter` | Summarize deterministic gate evidence and whether repair, waiting, or human escalation is appropriate. It does not own `evergreen-ready`. | Merge-readiness report. |
 
-## Conditional Skills
+### Repair References
 
 These run only when the risk map, CI state, configured gates, or human comments show they are needed to remove a mergeability blocker.
 
 | Skill | When to run |
 | --- | --- |
+| `deterministic-repair` | Every evidence-backed repair, before specialist or open-ended edits. |
 | `security-gate-repair` | A security scan, secret scan, dependency alert, or configured security gate blocks mergeability. |
 | `api-contract-gate-repair` | A contract/schema/API compatibility check blocks mergeability. |
 | `data-migration-gate-repair` | Migration, persistence, cache, or data validation checks block mergeability. |
@@ -152,9 +158,11 @@ These run only when the risk map, CI state, configured gates, or human comments 
 | `playground-e2e-diagnoser` | Playwright/browser failures, disabled controls, runtime initialization failures, screenshots, console errors, network failures. |
 | `autoloop-coordinator` | Autoloop-authored PRs, paused programs, giant generated PRs, or feature iteration after CI failure. |
 
-Run expensive conditional skills only after cheaper deterministic checks, log parsing, and risk mapping show they are needed whenever possible.
+Load expensive specialist references only after cheaper deterministic checks,
+log parsing, and risk mapping show they are needed whenever possible.
 
-Do not require a universal output schema for all skills. Evergreen must be able to use existing repo skills and included skills with varied output styles. Vendored base skills may develop shared conventions over time, but v1 should let each skill use the shape that fits its job.
+Do not require a universal output schema for all skills. Evergreen must be able
+to use existing repo skills and included references with varied output styles.
 
 ## Lessons From PR #323
 
@@ -422,7 +430,7 @@ evergreen: repair lint failures
 [evergreen]
 Run: <workflow-run-url-or-id>
 PR: #123
-Skills: ci-log-parser, deterministic-repair, safe-output-verifier
+Skills: evergreen-diagnose, evergreen-repair
 Gates: Test & Lint
 ```
 
@@ -436,15 +444,15 @@ Default installed files in a consuming repository:
 
 | Path | Purpose |
 | --- | --- |
-| `.github/workflows/evergreen.md` | The source agentic workflow: event triggers, deterministic preflight job, permissions, tools, safe outputs, orchestrator prompt, imports, inline agents, and lightweight inline skills. |
+| `.github/workflows/evergreen.md` | The source agentic workflow: event triggers, deterministic preflight job, permissions, tools, safe outputs, orchestrator prompt, imports, and pinned runtime skills. |
 | `.github/workflows/evergreen.lock.yml` | The compiled GitHub Actions workflow produced by `gh aw compile`. Commit it with the source workflow. |
-| `.github/workflows/shared/skills/*.md` | Vendored generic skills imported by `evergreen.md`: PR intake, CI log parsing, deterministic repair, review-thread analysis, E2E diagnosis, and other reusable abilities. These skills should not mention Evergreen or depend on Evergreen-specific state. |
 | `.github/workflows/shared/evergreen/*.md` | Evergreen-specific shared workflow components: orchestrator policy, installer-generated repo policy, safe-output policy, token setup, CI activation helpers, state labels, quota behavior, and report templates. |
 | `.github/agents/evergreen.md` | Optional. Use only if the installed Evergreen persona/instructions become large enough to share as a dedicated agent file. The workflow may import at most one agent file. |
-| `.github/skills/**` | Existing repo-scoped Copilot Chat skills. The installer should discover and read these when learning repo conventions, but Evergreen should not use this as the main runtime layout for workflow skills. |
+| `.github/skills/**` | Existing repo-owned skills, when present. Evergreen may reuse them, but its own two packages are installed into the run workspace and are not committed by the installer. |
 | `.github/aw/imports/**` | Compiler-managed cache for remote imports. Do not hand-edit. |
 
-Do not create an extra installation summary file in v1. The install PR should contain the workflow source, compiled workflow, vendored generic skills, and Evergreen shared policy/components.
+Do not create an extra installation summary file in v1. The install PR should
+contain the workflow source, compiled workflow, and Evergreen shared policy.
 
 The installer should create the installation PR automatically after writing and compiling the workflow files, when repository permissions allow. If it cannot create the PR, it should leave clear next steps.
 
@@ -461,11 +469,15 @@ Recommended source layout in `githubnext/evergreen`:
 | `INSTALL.md` | Copy-paste installer prompt and interview protocol. |
 | `workflows/evergreen.md` | Base workflow template to copy/adapt and compile. |
 | `workflows/evergreen.lock.yml` | Compiled lockfile for the source template. Regenerate with `gh aw compile --dir workflows`. |
-| `workflows/shared/skills/*.md` | Generic reusable skills imported by the workflow and vendored into `.github/workflows/shared/skills/`. |
+| `.github/skills/evergreen-diagnose/` | Runtime diagnosis package with focused evidence references. |
+| `.github/skills/evergreen-repair/` | Runtime repair package with deterministic and specialist references. |
 | `workflows/shared/evergreen/*.md` | Evergreen-specific shared gh-aw components, including the repo-policy template file. |
 | `docs/**` | Product docs, case studies, and ADRs for Evergreen itself. |
 
-Installation should vendor `workflows/shared/skills/` into `.github/workflows/shared/skills/` and `workflows/shared/evergreen/` into `.github/workflows/shared/evergreen/` by default. This makes the install PR self-contained and lets the team review exactly what the workflow will run. Remote imports from `githubnext/evergreen` can come later as an upgrade path, but v1 should favor local, reviewable files.
+Installation should copy `workflows/shared/evergreen/` into
+`.github/workflows/shared/evergreen/`. The workflow pins the two Evergreen skill
+packages to full commit SHAs and gh-aw installs them for each run; consumers do
+not vendor `.github/skills/`.
 
 Skills should be independently useful and loosely coupled. A skill such as `ci-log-parser`, `deterministic-repair`, or `merge-blocker-comment-reader` should be generically good at its task, accept evidence from the orchestrator, and return structured findings or actions. It should not know about the `evergreen` label, Evergreen quotas, Evergreen state labels, or Evergreen memory layout unless passed that context explicitly by the workflow.
 
@@ -473,7 +485,10 @@ Existing repo-specific skills should be reused as-is. The installer should disco
 
 A skill can be marked potentially ineffective when it repeatedly fails on the same issue, produces advice the orchestrator rejects, or receives negative human feedback. Store these signals in `skill-outcomes.jsonl` before proposing skill changes.
 
-The installer should not generate new repo-specific skills by default. It should vendor the generic base skills, reuse existing repo skills, and generate structured repo policy. Create new custom skills only when the user explicitly asks for them.
+The installer should not generate new repo-specific skills by default. It
+should use the pinned Evergreen packages, reuse existing repo skills, and
+generate structured repo policy. Create new custom skills only when the user
+explicitly asks for them.
 
 The installer-generated repo policy should also be markdown, not a separate YAML config file. Use predictable structure so humans can review it and agents can parse it:
 
@@ -499,7 +514,7 @@ Test the workflow in increasingly realistic layers:
 
 1. Compile validation: run `gh aw compile` after `workflows/evergreen.md` is copied to `.github/workflows/evergreen.md` or when validating this source repo with `gh aw compile --dir workflows`.
 2. Trigger validation: verify only `evergreen`-labeled PRs are selected by schedule, manual dispatch, and any explicitly configured fast paths or deterministic PR-event controllers.
-3. Safe-output validation: verify pushes, labels, comments, reviews, and workflow activations are all checked by `safe-output-verifier` before success is reported.
+3. Safe-output validation: verify pushes, labels, comments, reviews, and workflow activations are checked against safe-output policy before success is reported.
 4. CI fixtures: create PRs for passing CI, failing test, failing lint, flaky check, stale CI, missing CI trigger token, and merge conflict. Confirm Evergreen reads exact failing CI diagnostics before targeted edits, while merge conflicts are classified as blocked without an agent-side merge or rebase.
 5. Review fixtures: create PRs with requested changes, unresolved threads, approved review, draft state, and CODEOWNERS review.
 6. Memory validation: confirm repo memory updates are small, structured, non-sensitive, and useful on the next run.

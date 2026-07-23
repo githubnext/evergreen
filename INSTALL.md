@@ -15,7 +15,7 @@ Related docs:
 - GitHub Agentic Workflows: https://github.github.com/gh-aw/
 - GitHub Agentic Workflows CLI: https://github.github.com/gh-aw/setup/cli/
 - Evergreen workflow source: https://github.com/githubnext/evergreen/blob/main/workflows/evergreen.md
-- Evergreen shared skills: https://github.com/githubnext/evergreen/tree/main/workflows/shared/skills
+- Evergreen runtime skills: https://github.com/githubnext/evergreen/tree/main/.github/skills
 - Evergreen shared policy components: https://github.com/githubnext/evergreen/tree/main/workflows/shared/evergreen
 - Evergreen strategy notes: https://github.com/githubnext/evergreen/blob/main/docs/pr-green-agentic-workflow.md
 - PR #323 failure case study: https://github.com/githubnext/evergreen/blob/main/docs/case-studies/tsb-323-evergreen-failure-analysis.md
@@ -31,9 +31,9 @@ https://github.com/githubnext/evergreen/blob/main/INSTALL.md
 
 ## What Evergreen Installs
 
-The install should create a self-contained, reviewable PR in the target
-repository. V1 vendors the workflow, shared policy, and generic skills directly
-into the repo instead of depending on remote imports at runtime.
+The install should create a small, reviewable PR in the target repository. V1
+vendors the workflow and Evergreen policy, while two SHA-pinned skill packages
+are installed by gh-aw at runtime.
 
 Default installed files:
 
@@ -41,7 +41,6 @@ Default installed files:
 | --- | --- |
 | `.github/workflows/evergreen.md` | Source GitHub Agentic Workflow. Contains trusted event triggers, deterministic preflight job, permissions, safe outputs, orchestrator instructions, imports, skills, tools, memory, and engine settings. |
 | `.github/workflows/evergreen.lock.yml` | Compiled workflow produced by `gh aw compile`. Always commit this with `evergreen.md`. |
-| `.github/workflows/shared/skills/*.md` | Vendored generic skills. These should be useful outside Evergreen and should not depend on Evergreen-specific labels, quotas, or memory layout. |
 | `.github/workflows/shared/evergreen/*.md` | Evergreen-specific shared policy: repo policy, orchestrator policy, safe-output policy, CI activation policy, quota handling, labels, memory, and report templates. |
 | `.github/aw/actions-lock.json` | Compiler-managed action pin cache when produced by `gh aw compile`. Commit it when it changes; do not hand-edit. |
 | `.github/agents/evergreen.md` | Optional. Use only if the workflow persona becomes too large to keep in `evergreen.md`. The workflow may import at most one agent file. |
@@ -51,8 +50,12 @@ Source templates in this repo:
 | Source | Installed Path |
 | --- | --- |
 | `workflows/evergreen.md` | `.github/workflows/evergreen.md` |
-| `workflows/shared/skills/*.md` | `.github/workflows/shared/skills/*.md` |
 | `workflows/shared/evergreen/*.md` | `.github/workflows/shared/evergreen/*.md` |
+
+The workflow's `skills:` frontmatter pins `evergreen-diagnose` and
+`evergreen-repair` to immutable commits in `githubnext/evergreen`. gh-aw
+installs those packages for the run; target repositories do not copy a skill
+directory.
 
 Do not create a separate installation-summary file in v1. The installation PR,
 workflow files, and generated repo policy are the review surface.
@@ -343,7 +346,7 @@ Use these defaults unless repo evidence or the user says otherwise.
 | Quota | Per-PR budget. Model usage counts. Cheap deterministic monitoring should consume little or no quota. |
 | Exhaustion | Remove `evergreen`, add `evergreen-exhausted`, and leave a terse comment. A human can reapply `evergreen` for a fresh quota. |
 | Memory | Use gh-aw repo memory on a memory branch, with global memory and per-PR state as needed. |
-| Skills | Vendor generic skills. Reuse existing repo-specific skills. Create new repo-specific skills only on request. |
+| Skills | Install the two pinned Evergreen packages at runtime. Reuse existing repo-specific skills. Create new repo-specific skills only on request. |
 | Comments | Comment only for meaningful work, blockers, human-needed decisions, or quota exhaustion. |
 
 ## Labels
@@ -448,9 +451,9 @@ flowchart TD
     state -->|Pending CI| wait["Wait; do not repair green-or-pending checks"]
     state -->|Missing CI| triggerci["Deterministically rerun or dispatch CI"]
     state -->|Stale branch| updatebranch["Controller asks GitHub to update branch"]
-    state -->|Failing gate| intake["PR intake"]
-    intake --> route["Choose mandatory and conditional skills"]
-    route --> deterministic["Run deterministic repair first"]
+    state -->|Failing gate| diagnose["Run evergreen-diagnose"]
+    diagnose --> route["Select matching repair references"]
+    route --> deterministic["Run evergreen-repair"]
     deterministic --> repair["Repair and validate"]
     repair --> action{"Safe output needed?"}
     action -->|Yes| safe["Push repair, comment, label, or dispatch CI"]
@@ -508,37 +511,15 @@ This rule prevents the readiness-label failure mode: an agent may push a
 probable fix and trigger CI, but the PR cannot become `evergreen-ready` until CI
 has passed on the exact final head SHA that contains that fix.
 
-Mandatory skills run on every orchestrator repair pass. If a mandatory skill
-does not apply, record that it ran successfully with `not_applicable` rather
-than saying it was skipped.
+Evergreen uses two runtime-installed skill packages:
 
-Mandatory skills:
+- `evergreen-diagnose` runs before edits and contains focused references for
+  PR intake, memory, diff risk, CI evidence, and configured human blockers.
+- `evergreen-repair` runs only for an evidence-backed failing gate and contains
+  deterministic repair plus specialist references selected on demand.
 
-- `pr-intake`
-- `repo-memory-reader`
-- `diff-risk-map`
-- `ci-run-deduper`
-- `ci-gate-evaluator`
-- `ci-log-parser`
-- `merge-blocker-comment-reader`
-- `deterministic-repair`
-- `safe-output-verifier`
-- `attempt-memory-writer`
-- `merge-gate-reporter`
-
-Conditional skills run only when evidence calls for them:
-
-- `security-gate-repair`
-- `api-contract-gate-repair`
-- `data-migration-gate-repair`
-- `frontend-e2e-repair`
-- `performance-gate-repair`
-- `infra-ci-repair`
-- `docs-release-gate-repair`
-- `dependency-gate-repair`
-- `lint-policy-review`
-- `playground-e2e-diagnoser`
-- `autoloop-coordinator`
+Safe-output verification, attempt memory, and final gate reporting remain
+always-on workflow policy rather than optional skills.
 
 Use gh-aw skills, imports, safe outputs, repo memory, and comment memory
 according to current gh-aw conventions. Do not route the v1 loop through Copilot
@@ -688,7 +669,7 @@ evergreen: repair lint failures
 [evergreen]
 Run: <workflow-run-url-or-id>
 PR: #123
-Skills: ci-log-parser, deterministic-repair, safe-output-verifier
+Skills: evergreen-diagnose, evergreen-repair
 Gates: Test and Lint
 ```
 
@@ -857,9 +838,9 @@ Recommended structure:
 
 ## Skills
 
-- Vendored generic skills:
+- Runtime Evergreen skill pins:
 - Existing repo skills to reuse:
-- Conditional skills enabled:
+- Additional repo skills:
 - Skills not to use:
 
 ## Quotas
@@ -882,23 +863,15 @@ Record decisions here. Do not create a separate ADR for installation choices.
 
 ## Skill Requirements
 
-Vendored generic skills should be capable of being used without Evergreen.
+Evergreen's workflow must reference full, immutable commit SHAs in `skills:`.
+Each source directory must contain a valid `SKILL.md` whose name matches its
+directory and whose description says when the skill should run. Keep detailed
+diagnostic and repair guidance in package references so the agent loads only
+what the current gate needs.
 
-They should:
-
-1. Be markdown files under `.github/workflows/shared/skills/`.
-2. Have a clear generic purpose.
-3. Avoid mentioning Evergreen-specific labels, quotas, memory, or state.
-4. Accept evidence from the orchestrator.
-5. Return findings, recommended commands, or patch plans in the shape that fits
-   the skill.
-6. Treat `not_applicable` as a successful outcome when the skill does not apply.
-
-The Evergreen-specific orchestrator and policy files can interpret skill output
-in the context of labels, quotas, memory, and safe outputs.
-
-Do not require a universal schema for all skills in v1. Existing repo skills may
-have their own format.
+Do not copy Evergreen's `.github/skills/` directory into target repositories.
+gh-aw installs the pinned packages at runtime. Existing repo skills may keep
+their own format and can be recorded in repo policy for reuse.
 
 ## Installation Steps
 
@@ -918,9 +891,10 @@ Follow these steps in order.
 5. Infer and confirm decisions.
    Ask one question at a time only when needed. Store confirmed decisions for
    `repo-policy.md`.
-6. Write the workflow source and shared files.
-   Copy `workflows/evergreen.md` and `workflows/shared/` from
-   `githubnext/evergreen` into `.github/workflows/`.
+6. Write the workflow source and shared policy files.
+   Copy `workflows/evergreen.md` and `workflows/shared/evergreen/` from
+   `githubnext/evergreen` into `.github/workflows/`. Do not copy
+   `.github/skills/`; the workflow installs its pinned skills at runtime.
    Fill `.github/workflows/shared/evergreen/repo-policy.md` with confirmed
    repo-specific decisions. Configure the preflight CI gate values and
    `trigger_ci_if_needed()` according to the CI Activation Install Contract
@@ -966,15 +940,17 @@ gh aw compile --validate --strict
 The source templates in `githubnext/evergreen` are validated with:
 
 ```sh
-gh aw compile --dir workflows --validate --strict --approve
-gh aw lint --dir workflows
+gh aw compile --dir workflows --validate --strict --approve --no-check-update
+gh aw validate --dir workflows --strict --no-check-update
+ruby tests/readiness_state_machine_test.rb
+ruby tests/runtime_skills_test.rb
 ```
 
 Then inspect:
 
 - `git diff -- .github/workflows/evergreen.md`
 - `git diff -- .github/workflows/evergreen.lock.yml`
-- `git diff -- .github/workflows/shared/`
+- `git diff -- .github/workflows/shared/evergreen/`
 
 Do not finish installation with edited workflow source and a stale lockfile.
 
@@ -1039,7 +1015,8 @@ Before opening the PR, verify:
       repo-native lint/typecheck/test commands are available as needed.
 - [ ] `.github/workflows/evergreen.lock.yml` was generated by `gh aw compile`.
 - [ ] `.github/aw/actions-lock.json` is included if `gh aw compile` generated or updated it.
-- [ ] `.github/workflows/shared/skills/` contains vendored generic skills.
+- [ ] `.github/workflows/evergreen.md` pins both Evergreen runtime skills to
+      full commit SHAs and no Evergreen skill directory is vendored locally.
 - [ ] `.github/workflows/shared/evergreen/repo-policy.md` contains confirmed
       repo policy.
 - [ ] Labels were created or exact manual label steps were documented.
@@ -1085,7 +1062,6 @@ Installs the Evergreen Agentic Workflow for label-gated PR greenkeeping.
 - `.github/workflows/evergreen.md`
 - `.github/workflows/evergreen.lock.yml`
 - `.github/aw/actions-lock.json` if generated
-- `.github/workflows/shared/skills/`
 - `.github/workflows/shared/evergreen/`
 
 ## Validation
@@ -1104,7 +1080,7 @@ Use the `tsb#323` case study as the main regression reference.
 
 Evergreen must not:
 
-1. Claim a push landed before `safe-output-verifier` confirms it.
+1. Claim a push landed before safe-output policy verification confirms it.
 2. Add `evergreen-ready` before configured CI/check gates pass on the final
    current head SHA.
 3. Let the agentic orchestrator add or remove `evergreen-ready`.
