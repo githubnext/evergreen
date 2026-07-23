@@ -1,4 +1,4 @@
-# Skill: infra-ci-repair
+# infra-ci-repair
 
 Use when GitHub Actions, runner, permission, environment, build script, or
 deployment automation failures block mergeability.

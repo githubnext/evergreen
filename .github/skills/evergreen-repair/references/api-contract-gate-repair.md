@@ -1,4 +1,4 @@
-# Skill: api-contract-gate-repair
+# api-contract-gate-repair
 
 Use when API, schema, protocol, compatibility, or public contract checks block
 mergeability.

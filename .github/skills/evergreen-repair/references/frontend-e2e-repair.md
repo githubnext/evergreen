@@ -1,4 +1,4 @@
-# Skill: frontend-e2e-repair
+# frontend-e2e-repair
 
 Use when UI, accessibility, visual, or browser E2E gates block mergeability.
 

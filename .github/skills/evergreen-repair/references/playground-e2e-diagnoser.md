@@ -1,4 +1,4 @@
-# Skill: playground-e2e-diagnoser
+# playground-e2e-diagnoser
 
 Use when browser, playground, or Playwright-style failures need deeper evidence.
 

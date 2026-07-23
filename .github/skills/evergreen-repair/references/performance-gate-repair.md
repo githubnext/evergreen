@@ -1,4 +1,4 @@
-# Skill: performance-gate-repair
+# performance-gate-repair
 
 Use when benchmark, performance, runtime, or memory gates block mergeability.
 

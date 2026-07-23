@@ -1,4 +1,4 @@
-# Skill: data-migration-gate-repair
+# data-migration-gate-repair
 
 Use when migration, persistence, cache, fixture, or data validation gates block
 mergeability.

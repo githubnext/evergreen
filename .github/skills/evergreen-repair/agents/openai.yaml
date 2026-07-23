@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evergreen Repair"
+  short_description: "Repair evidenced pull request gates"
+  default_prompt: "Repair the diagnosed pull request gate with the smallest verified change."

@@ -1,4 +1,4 @@
-# Skill: repo-memory-reader
+# repo-memory-reader
 
 Load durable repository knowledge that is relevant to the current pass.
 
