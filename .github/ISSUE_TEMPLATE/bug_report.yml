@@ -1,0 +1,46 @@
+name: Bug report
+description: Report incorrect Evergreen workflow, installer, or documentation behavior.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Workflow controller
+        - Agent or safe outputs
+        - Installation guide
+        - Shared skills or policy
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behavior
+      description: Explain what happened. Remove tokens, secrets, and private repository data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include the smallest safe example, controller state, and relevant check conclusions.
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Toolchain
+      description: Include the gh-aw version and the Evergreen source commit.
+      placeholder: "gh-aw v0.79.4; Evergreen commit ..."
+    validations:
+      required: true

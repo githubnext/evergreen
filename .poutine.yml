@@ -1,0 +1,7 @@
+# Configure poutine security scanner.
+# See: https://github.com/boostsecurityio/poutine
+
+rulesConfig:
+  pr_runs_on_self_hosted:
+    allowed_runners:
+      - ubuntu-slim
