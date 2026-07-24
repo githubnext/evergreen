@@ -41,6 +41,6 @@ body:
     attributes:
       label: Toolchain
       description: Include the gh-aw version and the Evergreen source commit.
-      placeholder: "gh-aw v0.83.1; Evergreen commit ..."
+      placeholder: "gh-aw v0.83.2; Evergreen commit ..."
     validations:
       required: true

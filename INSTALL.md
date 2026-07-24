@@ -869,6 +869,12 @@ directory and whose description says when the skill should run. Keep detailed
 diagnostic and repair guidance in package references so the agent loads only
 what the current gate needs.
 
+gh-aw `v0.83.2` and later can rewrite local skill paths to qualified
+`owner/repo/path@HEAD` references during `gh aw add`. That is an authoring
+convenience, not a runtime relaxation. Preserve Evergreen's qualified refs when
+copying this reusable workflow into a target repository; a local path there
+would incorrectly refer to the target repository.
+
 Do not copy Evergreen's `.github/skills/` directory into target repositories.
 gh-aw installs the pinned packages at runtime. Existing repo skills may keep
 their own format and can be recorded in repo policy for reuse.

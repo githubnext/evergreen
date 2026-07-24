@@ -12,7 +12,7 @@ documents in sync.
 4. Compile and validate with the pinned release toolchain:
 
    ```bash
-   gh extension install github/gh-aw --pin v0.83.1
+   gh extension install github/gh-aw --pin v0.83.2
    gh aw compile --dir workflows --validate --strict --approve --no-check-update
    gh aw validate --dir workflows --strict --no-check-update
    ruby tests/readiness_state_machine_test.rb
@@ -22,6 +22,13 @@ documents in sync.
 
 5. Commit the regenerated `workflows/evergreen.lock.yml` and any action-lock
    updates with the source change.
+
+When updating Evergreen's runtime skills, commit the skill contents before
+installing or qualifying the workflow. gh-aw rewrites local skill paths such as
+`.github/skills/evergreen-diagnose` to `owner/repo/path@HEAD` during
+`gh aw add`; uncommitted skill changes are not part of that pin. The published
+`workflows/evergreen.md` must retain the resulting full-SHA references because
+it is a reusable template for other repositories.
 
 Keep changes focused. Do not include repository credentials, CI logs containing
 secrets, or private installation policy in issues or pull requests.

@@ -479,6 +479,11 @@ Installation should copy `workflows/shared/evergreen/` into
 packages to full commit SHAs and gh-aw installs them for each run; consumers do
 not vendor `.github/skills/`.
 
+For local authoring, gh-aw can accept `.github/skills/...` entries during
+`gh aw add` and rewrite them to the current repository and committed HEAD SHA.
+The reusable workflow checked into Evergreen remains fully qualified so a
+consumer cannot accidentally resolve those paths against its own repository.
+
 Skills should be independently useful and loosely coupled. A skill such as `ci-log-parser`, `deterministic-repair`, or `merge-blocker-comment-reader` should be generically good at its task, accept evidence from the orchestrator, and return structured findings or actions. It should not know about the `evergreen` label, Evergreen quotas, Evergreen state labels, or Evergreen memory layout unless passed that context explicitly by the workflow.
 
 Existing repo-specific skills should be reused as-is. The installer should discover them from repo guidance, conventional skill locations, and recent PR evidence, then record which ones Evergreen should call. It should not rewrite or adapt those skills during install unless the user asks. If a repo skill later proves ineffective, the orchestrator can record that outcome in memory and recommend a targeted update.
