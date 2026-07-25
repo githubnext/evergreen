@@ -67,6 +67,8 @@ cp -R "${checkout}/workflows/shared/evergreen" "${package_dir}/shared/evergreen"
 )
 
 generated_workflow="${package_dir}/evergreen.md"
+ruby -e 'path = ARGV.fetch(0); text = File.binread(path); File.binwrite(path, text.end_with?("\n") ? text : "#{text}\n")' "${generated_workflow}"
+
 for skill in "${SKILLS[@]}"; do
   expected="  - ${SOURCE_REPO}/.github/skills/${skill}@${head_sha}"
   if ! grep -Fqx "${expected}" "${generated_workflow}"; then

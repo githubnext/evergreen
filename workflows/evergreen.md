@@ -769,8 +769,8 @@ tools:
     - yarn:*
 
 skills:
-  - githubnext/evergreen/.github/skills/evergreen-diagnose@b050432596ffb1ca9c4a986adabdb3ea943643dd
-  - githubnext/evergreen/.github/skills/evergreen-repair@b050432596ffb1ca9c4a986adabdb3ea943643dd
+  - githubnext/evergreen/.github/skills/evergreen-diagnose@5ef522ae2ec229bd42cf32987b7a8c5ebba192fe
+  - githubnext/evergreen/.github/skills/evergreen-repair@5ef522ae2ec229bd42cf32987b7a8c5ebba192fe
 
 imports:
   - shared/evergreen/orchestrator-policy.md
