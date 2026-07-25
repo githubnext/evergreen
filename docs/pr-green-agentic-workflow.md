@@ -481,8 +481,10 @@ not vendor `.github/skills/`.
 
 For local authoring, gh-aw can accept `.github/skills/...` entries during
 `gh aw add` and rewrite them to the current repository and committed HEAD SHA.
-The reusable workflow checked into Evergreen remains fully qualified so a
-consumer cannot accidentally resolve those paths against its own repository.
+`scripts/package-workflow.sh` performs that rewrite in an isolated checkout and
+recompiles the result. The reusable workflow checked into Evergreen remains
+fully qualified so a consumer cannot accidentally resolve those paths against
+its own repository.
 
 Skills should be independently useful and loosely coupled. A skill such as `ci-log-parser`, `deterministic-repair`, or `merge-blocker-comment-reader` should be generically good at its task, accept evidence from the orchestrator, and return structured findings or actions. It should not know about the `evergreen` label, Evergreen quotas, Evergreen state labels, or Evergreen memory layout unless passed that context explicitly by the workflow.
 

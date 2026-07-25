@@ -870,10 +870,11 @@ diagnostic and repair guidance in package references so the agent loads only
 what the current gate needs.
 
 gh-aw `v0.83.2` and later can rewrite local skill paths to qualified
-`owner/repo/path@HEAD` references during `gh aw add`. That is an authoring
-convenience, not a runtime relaxation. Preserve Evergreen's qualified refs when
-copying this reusable workflow into a target repository; a local path there
-would incorrectly refer to the target repository.
+`owner/repo/path@HEAD` references during `gh aw add`. Evergreen uses that
+compiler support through `scripts/package-workflow.sh`, which generates the
+published full-SHA references from committed local packages. Preserve those
+qualified refs when copying this reusable workflow into a target repository; a
+local path there would incorrectly refer to the target repository.
 
 Do not copy Evergreen's `.github/skills/` directory into target repositories.
 gh-aw installs the pinned packages at runtime. Existing repo skills may keep

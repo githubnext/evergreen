@@ -23,12 +23,20 @@ documents in sync.
 5. Commit the regenerated `workflows/evergreen.lock.yml` and any action-lock
    updates with the source change.
 
-When updating Evergreen's runtime skills, commit the skill contents before
-installing or qualifying the workflow. gh-aw rewrites local skill paths such as
-`.github/skills/evergreen-diagnose` to `owner/repo/path@HEAD` during
-`gh aw add`; uncommitted skill changes are not part of that pin. The published
-`workflows/evergreen.md` must retain the resulting full-SHA references because
-it is a reusable template for other repositories.
+When updating Evergreen's runtime skills:
+
+1. Change and validate the packages under `.github/skills/`.
+2. Commit those changes so they have an immutable source SHA.
+3. Run `scripts/package-workflow.sh` from a clean worktree.
+4. Review and commit the regenerated `workflows/evergreen.md` and
+   `workflows/evergreen.lock.yml`.
+
+The packaging script uses gh-aw's local skill reference rewrite in an isolated
+checkout. `gh aw add` qualifies `.github/skills/...` as
+`githubnext/evergreen/...@HEAD`; the script then recompiles the generated
+workflow with the repository's action lock. The published workflow retains
+full-SHA references because it is a reusable template for other repositories.
+Uncommitted skill changes cannot be included in a commit pin.
 
 Keep changes focused. Do not include repository credentials, CI logs containing
 secrets, or private installation policy in issues or pull requests.
