@@ -1,4 +1,4 @@
-# Skill: deterministic-repair
+# deterministic-repair
 
 Prefer deterministic repo-native commands and mechanical fixes before agentic
 edits.

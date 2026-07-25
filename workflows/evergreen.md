@@ -768,18 +768,11 @@ tools:
     - unzip:*
     - yarn:*
 
+skills:
+  - githubnext/evergreen/.github/skills/evergreen-diagnose@5ef522ae2ec229bd42cf32987b7a8c5ebba192fe
+  - githubnext/evergreen/.github/skills/evergreen-repair@5ef522ae2ec229bd42cf32987b7a8c5ebba192fe
+
 imports:
-  - shared/skills/pr-intake.md
-  - shared/skills/repo-memory-reader.md
-  - shared/skills/diff-risk-map.md
-  - shared/skills/ci-run-deduper.md
-  - shared/skills/ci-gate-evaluator.md
-  - shared/skills/ci-log-parser.md
-  - shared/skills/merge-blocker-comment-reader.md
-  - shared/skills/deterministic-repair.md
-  - shared/skills/safe-output-verifier.md
-  - shared/skills/attempt-memory-writer.md
-  - shared/skills/merge-gate-reporter.md
   - shared/evergreen/orchestrator-policy.md
   - shared/evergreen/safe-output-policy.md
   - shared/evergreen/ci-activation.md
@@ -857,27 +850,17 @@ are merge gates.
 
 ## Required Pass Order
 
-1. Run `pr-intake`.
-2. Run `repo-memory-reader`.
-3. Run `diff-risk-map`.
-4. Run `ci-run-deduper`.
-5. Run `ci-gate-evaluator`.
-6. Run `ci-log-parser` for failing checks.
-   For CI, lint, typecheck, or test failures, collect the exact failing command
+1. Run `evergreen-diagnose` before editing.
+2. If diagnosis returns `needs_repair`, run `evergreen-repair` and load only
+   the specialist references that match the diagnosed gate.
+3. For CI, lint, typecheck, or test failures, collect the exact failing command
    and full relevant diagnostics before guessing or delegating. Use GitHub job
    logs/API, downloaded logs when needed, and targeted local reproduction through
    the repo's configured deterministic commands.
-7. Run `merge-blocker-comment-reader` only for configured gates or explicit
-   merge blockers.
-8. Run `deterministic-repair` before agentic edits.
-9. Use conditional skills only when evidence identifies a matching gate.
-10. Use safe outputs only when they are allowed by the installed policy.
-11. Run `safe-output-verifier` after every safe output request.
-12. Run `attempt-memory-writer`.
-13. Run `merge-gate-reporter`.
-
-If a required skill does not apply, record `not_applicable` as a successful
-result rather than saying it was skipped.
+4. Use safe outputs only when they are allowed by the installed policy.
+5. After every safe output request, reload GitHub state and verify it landed.
+6. Write structured attempt memory.
+7. Produce a final gate report and exactly one stop state.
 
 ## Gate-Clearing Repair Loop
 
@@ -909,5 +892,5 @@ End each run with exactly one of these states:
 - `no-op`: no useful work is available for the current state.
 
 Do not use success language such as "fixed", "pushed", "green", "ready", or
-"should pass" unless `safe-output-verifier` confirms the side effect and GitHub
-state supports the claim.
+"should pass" unless the safe-output policy's verification steps confirm the
+side effect and GitHub state supports the claim.

@@ -1,4 +1,4 @@
-# Skill: merge-blocker-comment-reader
+# merge-blocker-comment-reader
 
 Read human discussion only for merge-blocking signals.
 

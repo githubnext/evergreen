@@ -23,9 +23,9 @@ Evergreen push, controller-owned branch update, or CI activation.
 The orchestrator is responsible for prioritizing PRs, gathering evidence,
 choosing skills, ordering repair work, and deciding whether to act, stop, ask
 for help, or return to the readiness controller. Skills are the unit of
-mergeability behavior. Mandatory skills run every repair pass; conditional
-skills run only when the diff, CI, comments, labels, or repo memory call for
-them.
+mergeability behavior. A diagnosis package runs before edits; the repair
+package runs only when current evidence identifies a repairable gate and loads
+specialist references on demand.
 
 We will roll out in three stages:
 
@@ -33,21 +33,20 @@ We will roll out in three stages:
 2. Single-PR customization: tune merge gates, CI activation, repo memory, and review policy against one labeled PR.
 3. Repo-wide customization: monitor every `evergreen`-labeled PR, enforce per-PR quotas, measure velocity, and report merge readiness.
 
-## Mandatory Skills
+## Runtime Skill Packages
 
-- `pr-intake`
-- `repo-memory-reader`
-- `diff-risk-map`
-- `ci-run-deduper`
-- `ci-gate-evaluator`
-- `ci-log-parser`
-- `merge-blocker-comment-reader`
-- `deterministic-repair`
-- `safe-output-verifier`
-- `attempt-memory-writer`
-- `merge-gate-reporter`
+- `evergreen-diagnose`: PR intake, memory, diff risk, CI evidence, and
+  configured human blockers.
+- `evergreen-repair`: deterministic repair plus specialist guidance loaded on
+  demand.
 
-## Conditional Skills
+The packages are pinned by full commit SHA in workflow frontmatter and
+installed at runtime. They are not copied into consuming repositories.
+
+Safe-output verification, attempt memory, and final gate reporting remain
+always-on policy.
+
+## Conditional Repair References
 
 - `security-gate-repair`
 - `api-contract-gate-repair`

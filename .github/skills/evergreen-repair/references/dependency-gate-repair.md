@@ -1,4 +1,4 @@
-# Skill: dependency-gate-repair
+# dependency-gate-repair
 
 Use when package manager, lockfile, dependency update, license, or supply-chain
 gates block mergeability.

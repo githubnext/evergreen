@@ -91,7 +91,7 @@ Design implication: a write attempt is not an outcome. The orchestrator must ver
 
 Recommended change:
 
-- Add a mandatory `safe-output-verifier` skill.
+- Make safe-output verification mandatory workflow policy.
 - After any branch push, reload the PR head SHA and confirm the expected commit landed.
 - If safe output fails, post only a short failure comment with the failed operation, blocked gate, and next action.
 - Suppress "fixed", "pushed", "green", and "should pass" language until the branch state proves it.
@@ -150,9 +150,9 @@ Evergreen currently has to select the PR, understand gates, read logs, decide if
 
 Design implication: the orchestrator should own ordering and stop/go decisions; skills should own specialized evidence and repairs.
 
-Mandatory skills this PR proves we need:
+Diagnosis, repair, and policy capabilities this PR proves we need:
 
-| Skill | Why PR #323 needs it |
+| Capability | Why PR #323 needs it |
 | --- | --- |
 | `pr-intake` | Capture giant PR facts, review state, labels, branch, diff size, comments, and latest head. |
 | `ci-run-deduper` | Collapse push/pull_request duplicate runs into one logical gate. |
@@ -160,11 +160,11 @@ Mandatory skills this PR proves we need:
 | `deterministic-repair` | Apply formatting, organize imports, and safe lint fixes before agentic code changes. |
 | `lint-policy-review` | Decide whether a lint failure is a code bug or a repo policy/config problem. |
 | `playground-e2e-diagnoser` | Collect failing page identity, console errors, screenshots, and runtime state. |
-| `safe-output-verifier` | Confirm branch pushes and comments landed before reporting success. |
-| `attempt-memory-writer` | Store semantic attempts, failure signatures, and push outcomes. |
-| `merge-gate-reporter` | Separate "mergeable by Git" from `evergreen-ready` and "merge-ready". |
+| Safe-output verification policy | Confirm branch pushes and comments landed before reporting success. |
+| Attempt memory policy | Store semantic attempts, failure signatures, and push outcomes. |
+| Final gate reporting policy | Separate "mergeable by Git" from `evergreen-ready` and "merge-ready". |
 
-Conditional skills this PR hints at:
+Conditional repair references this PR hints at:
 
 | Skill | Trigger |
 | --- | --- |
@@ -286,11 +286,11 @@ flowchart TD
     pending -->|Yes| wait["Wait; do not rerun or patch"]
     pending -->|No| route["Orchestrator chooses skills"]
     route --> det["deterministic-repair"]
-    det --> specialists["Conditional skills"]
+    det --> specialists["Conditional repair references"]
     specialists --> plan{"Safe action justified?"}
     plan -->|No| report["Evidence report"]
     plan -->|Yes| push["Safe output: constrained branch push"]
-    push --> verify["safe-output-verifier reloads PR head"]
+    push --> verify["Safe-output policy reloads PR head"]
     verify -->|failed| blocked["Blocked: push failed"]
     verify -->|succeeded| ci["Wait for CI on new head"]
     ci --> gates
@@ -309,7 +309,8 @@ flowchart TD
 - Do not merge PRs directly in v1.
 - If GitHub auto-merge is enabled, warn during install that making a PR mergeable may indirectly merge it.
 - Use per-PR quotas. On exhaustion, remove `evergreen`, add `evergreen-exhausted`, and leave a terse comment.
-- Skills: `pr-intake`, `ci-run-deduper`, `ci-log-parser`, `merge-gate-reporter`, `deterministic-repair`, `safe-output-verifier`, `attempt-memory-writer`.
+- Runtime packages: `evergreen-diagnose` and `evergreen-repair`; verification,
+  memory, and reporting remain always-on policy.
 
 ### Stage 2: custom for one PR at a time
 

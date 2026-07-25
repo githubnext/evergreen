@@ -1,4 +1,4 @@
-# Skill: diff-risk-map
+# diff-risk-map
 
 Classify the pull request diff so the orchestrator can choose specialist work.
 

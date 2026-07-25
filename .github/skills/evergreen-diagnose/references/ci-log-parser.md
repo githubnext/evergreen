@@ -1,4 +1,4 @@
-# Skill: ci-log-parser
+# ci-log-parser
 
 Extract normalized failure signatures from failing checks.
 

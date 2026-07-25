@@ -1,4 +1,4 @@
-# Skill: ci-gate-evaluator
+# ci-gate-evaluator
 
 Explain failing, pending, stale, skipped, or missing CI gates.
 

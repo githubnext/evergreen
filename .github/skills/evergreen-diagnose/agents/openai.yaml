@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evergreen Diagnose"
+  short_description: "Diagnose pull request merge blockers"
+  default_prompt: "Diagnose the selected pull request using current-head gate evidence."

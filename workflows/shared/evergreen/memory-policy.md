@@ -14,5 +14,11 @@ Store:
 - velocity metrics
 - per-PR blockers and attempts to avoid
 
+Each attempt record should include the PR number, raw head SHA, semantic head
+key when available, failure signatures, selected runtime skills, deterministic
+commands, patches or safe outputs attempted, safe-output verification status,
+repeated attempts to avoid, and the next action.
+
 Do not store secrets, raw logs, large diffs, or stale speculation. Write small,
-structured, source-aware entries.
+structured, source-aware entries. Ignore trigger-only empty commits when
+updating semantic attempt counters.

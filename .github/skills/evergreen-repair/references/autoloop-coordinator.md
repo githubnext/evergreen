@@ -1,4 +1,4 @@
-# Skill: autoloop-coordinator
+# autoloop-coordinator
 
 Use when an automation-authored PR is still receiving generated feature commits
 or is too large for ordinary greenkeeping.

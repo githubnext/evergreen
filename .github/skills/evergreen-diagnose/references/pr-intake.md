@@ -1,4 +1,4 @@
-# Skill: pr-intake
+# pr-intake
 
 Build a factual snapshot of the target pull request.
 

@@ -21,3 +21,16 @@ Disallowed safe outputs in v1:
 
 Every safe output must be verified before the orchestrator describes it as
 successful.
+
+After a safe output request, reload GitHub state and confirm the relevant
+result:
+
+- Comments exist with the expected content and identifier.
+- Labels were added or removed as expected.
+- A workflow dispatch or rerun was accepted.
+- Reviews or review comments exist.
+- A PR branch push changed the head SHA to the expected commit.
+- The expected files changed on the PR branch.
+
+If verification fails, report the operation as blocked. Do not use completion
+language for an unverified side effect.

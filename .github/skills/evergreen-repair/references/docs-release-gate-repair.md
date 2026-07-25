@@ -1,4 +1,4 @@
-# Skill: docs-release-gate-repair
+# docs-release-gate-repair
 
 Use when docs, changelog, release note, generated documentation, or publishing
 checks block mergeability.

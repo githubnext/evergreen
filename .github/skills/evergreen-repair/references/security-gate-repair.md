@@ -1,4 +1,4 @@
-# Skill: security-gate-repair
+# security-gate-repair
 
 Use when a configured security, secret scanning, dependency alert, or supply
 chain gate blocks mergeability.

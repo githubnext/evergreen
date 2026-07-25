@@ -1,4 +1,4 @@
-# Skill: lint-policy-review
+# lint-policy-review
 
 Use when lint output looks like a repo policy or configuration question rather
 than a local mechanical mistake.

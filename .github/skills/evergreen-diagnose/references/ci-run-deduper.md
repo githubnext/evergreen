@@ -1,4 +1,4 @@
-# Skill: ci-run-deduper
+# ci-run-deduper
 
 Collapse duplicate CI/check runs into logical gates.
 
