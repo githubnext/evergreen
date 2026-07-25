@@ -22,7 +22,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-actual_version="$(run_gh_aw version | awk '{print $NF}')"
+actual_version="$(run_gh_aw version 2>&1 | awk '{print $NF}')"
 if [[ "${actual_version}" != "${REQUIRED_GH_AW_VERSION}" ]]; then
   echo "error: expected gh-aw ${REQUIRED_GH_AW_VERSION}, found ${actual_version}" >&2
   exit 1
